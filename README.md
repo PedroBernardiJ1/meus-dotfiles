@@ -2,6 +2,8 @@
 
 Shell (zsh + oh-my-zsh + powerlevel10k) e `.vscode` de ROS 2 — **o mesmo** no host e em qualquer container.
 
+> Recebeu um repositório/container novo do laboratório? Passo a passo em [`GUIA_NOVO_CONTAINER_LAB.md`](GUIA_NOVO_CONTAINER_LAB.md).
+
 ## Como fica em cada lugar
 
 | Lugar | Como os dotfiles chegam lá | Precisa fazer algo? |

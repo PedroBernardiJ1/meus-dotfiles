@@ -1,22 +1,52 @@
 # meus-dotfiles
 
-Shell (zsh + oh-my-zsh + powerlevel10k) e `.vscode` de ROS 2 para qualquer container.
+Shell (zsh + oh-my-zsh + powerlevel10k) e `.vscode` de ROS 2 — **o mesmo** no host e em qualquer container.
 
-## Container novo
+## Como fica em cada lugar
+
+| Lugar | Como os dotfiles chegam lá | Precisa fazer algo? |
+|---|---|---|
+| **Host** (seu computador) | `~/.zshrc` curto que faz `source` do `zshrc` daqui | Não (já configurado) |
+| **Container com `docker run`** (ex.: `robotics_ros_pedro_joao`) | O `run.sh` monta esta pasta em `~/meus-dotfiles` e roda o `install.sh` ao iniciar | Não |
+| **Dev Container do VS Code** (projeto com `devcontainer.json`) | VS Code clona este repositório e roda o `install.sh` (configuração `dotfiles.*` do usuário) | Não, mas precisa de `git push` para ele ver as mudanças |
+| **Container que veio pronto (ex.: do laboratório)** | No host, com o container rodando: `dotfiles_no_container <nome>` (TAB completa o nome) | Um comando por container novo |
+| **Container qualquer, de dentro dele** | `git clone https://github.com/PedroBernardiJ1/meus-dotfiles.git ~/meus-dotfiles && ~/meus-dotfiles/install.sh && exec zsh` | Um comando |
+
+Com a pasta **montada** (2ª linha), editar um arquivo aqui vale na hora dentro do container — não
+precisa reconstruir imagem nem dar push.
+
+Para levar para **outro projeto com Docker**, acrescente ao `docker run` dele:
 
 ```bash
-git clone https://github.com/PedroBernardiJ1/meus-dotfiles.git ~/meus-dotfiles
-~/meus-dotfiles/install.sh
-exec zsh
+-v ~/Repositórios/meus-dotfiles:/home/<usuario>/meus-dotfiles
 ```
 
-Use o endereço **HTTPS** (acima): um container novo não tem sua chave SSH. Se o repositório for
-privado, o clone pede um token; a alternativa é montar a pasta do host no container
-(`-v ~/meus-dotfiles:/home/host/meus-dotfiles`) e rodar o `install.sh` de lá.
+e faça o container rodar `~/meus-dotfiles/install.sh` antes de abrir o zsh (veja o
+`docker/scripts/run.sh` do `robotics_ros_pedro_joao`).
 
-Variáveis opcionais: `ROS_WS_DIR=/outro/ws` (padrão `~/ros_ws`) e `SET_DEFAULT_SHELL=1` (troca o shell padrão).
+## Repositório que veio pronto (Dockerfile, run.sh e .vscode do laboratório)
 
-## Repositório / workspace novo
+Não precisa mexer em nada do repositório deles. Suba o container do jeito que o laboratório manda
+e, no host:
+
+```bash
+dotfiles_no_container <nome_do_container>
+```
+
+O que acontece com as coisas do laboratório:
+
+| Deles | O que os dotfiles fazem |
+|---|---|
+| `~/.bashrc` com `export`/`source` (ROS_DOMAIN_ID, RMW, workspace...) | O zsh não lê o `.bashrc`, então o `install.sh` **copia essas linhas** para o `~/.zshrc` (`setup.bash` vira `setup.zsh`) e mostra o que trouxe. Revise. |
+| `~/.zshrc` próprio | Vira `~/.zshrc.bak.<data>`, e os `export`/`source` dele também são trazidos. |
+| Prompt próprio (`PS1`, ex.: `(ROS_ID=82) user@host`) | Não é trazido (apagaria o p10k). O `ROS_DOMAIN_ID` aparece no p10k, à direita, como `ROS_ID=82`. |
+| `ENV` no Dockerfile | Nada a fazer: vale em qualquer shell. |
+| `.vscode` do workspace | **Intocado**: o `install.sh` não copia o seu modelo para um `.vscode` que não é seu. |
+| Workspace sem o seu `ros.sh` | `build`, `buildpkg`, `bringup`, `ros2 run`... funcionam mesmo assim, chamando o colcon direto. |
+
+É uma cópia (não um mount): para levar uma mudança feita no host, rode o comando de novo.
+
+## Workspace ROS novo
 
 Dentro do workspace (a pasta que tem `src/`), uma vez:
 
@@ -30,23 +60,36 @@ sobrescrever nada e ajusta a distro e a versão do Python do container. Depois d
 pasta onde você está, então vários workspaces no mesmo container não atrapalham.
 
 No VS Code, abra a pasta do workspace (a que tem o `.vscode`), não a raiz do repositório.
-
-| O quê | Automático? |
-|---|---|
-| Shell, aliases e autocomplete em **container novo** | Não: um comando por container (clone + `install.sh`), porque o container é descartado ao sair |
-| Aliases em **qualquer workspace** do container | Sim: vêm da pasta onde você está |
-| `.vscode` em **repositório/workspace novo** | Não, de propósito: rode `inject_vscode` (não mexo no seu repositório sem você pedir) |
-| Distro e versão do Python nos modelos | Sim, na hora da cópia |
-| Interfaces customizadas no Pylance | Não: dependem do projeto (veja o comentário no `settings.json`) |
+O `GUIA_DE_COMANDOS.md` copiado junto explica cada comando.
 
 ## O que cada coisa faz
 
 | Arquivo | Função |
 |---|---|
-| `install.sh` | Instala o que faltar (zsh, gdb, jq, argcomplete...), oh-my-zsh, plugins e tema; linka `zshrc` e `p10k.zsh`; copia o `.vscode` para o workspace. Pode rodar de novo sem problema. |
-| `zshrc` / `p10k.zsh` | Viram `~/.zshrc` e `~/.p10k.zsh` (links: editar aqui vale na hora). |
+| `install.sh` | Instala o que faltar (zsh, e onde há ROS: gdb, jq, rosdep, colcon, argcomplete), oh-my-zsh, plugins e tema; cria o `~/.zshrc` curto e o link `~/.p10k.zsh`; copia o `.vscode` para o workspace. Pode rodar de novo sem problema, inclusive no host. |
+| `zshrc` | A configuração do zsh. Detecta sozinho se está no host ou num container e se há ROS/conda. |
+| `p10k.zsh` | Visual do prompt (Powerlevel10k). `~/.p10k.zsh` é um link para ele: `p10k configure` já salva aqui. |
+| `zsh/ros.zsh` | Aliases de ROS (`build`, `buildpkg`, `bringup`, `refresh`, `ros2 run/launch`...). Carregado só onde existe `/opt/ros`. Usa o `.vscode/ros.sh` do workspace se existir; senão, o colcon direto. |
+| `dotfiles-no-container.sh` | No host: `dotfiles_no_container <container>` copia esta pasta para um container já rodando e roda o `install.sh` lá (pacotes como root, sem precisar de sudo; zsh vira o shell padrão). |
 | `inject-vscode.sh` | Copia `vscode/` para `<workspace>/.vscode`, sem sobrescrever nada que já exista. No terminal: `inject_vscode [pasta]`. |
-| `vscode/` | Modelo do `.vscode` (tasks, launch, scripts `ros*.sh`, settings genéricos) e `ros.zsh` (aliases). |
+| `vscode/` | Modelo do `.vscode`: `tasks.json` (Ctrl+Shift+B), `launch.json` (F5 com gdb/debugpy), `c_cpp_properties.json`, `settings.json`, `extensions.json`, scripts `ros.sh` / `ros-env.sh` / `gdb-ros.sh` e o guia. |
+
+## Onde colocar cada configuração nova
+
+| Tipo de configuração | Onde |
+|---|---|
+| Vale para o zsh de qualquer máquina | `zshrc` daqui |
+| Só para um computador (alias de um projeto, caminho local) | O `~/.zshrc` curto daquela máquina, embaixo do `source` |
+| VS Code, para qualquer projeto (tema, inlay hints, ErrorLens...) | Configurações de **usuário** do VS Code (Settings Sync leva para outros computadores; containers herdam) |
+| VS Code, só para workspaces ROS | `vscode/settings.json` daqui (e rode `inject_vscode` nos workspaces) |
+| VS Code, só para UM projeto (ex.: `extraPaths` de interfaces customizadas) | O `.vscode/settings.json` daquele workspace |
+
+## Por que o `~/.zshrc` não é um link
+
+Ferramentas editam o `~/.zshrc` sozinhas: `conda init` acrescenta linhas, o `uninstall.sh` do
+way2go roda `sed -i` nele. Num link, o `sed -i` troca o link por um arquivo comum (o vínculo com
+este repositório some sem aviso) e os acréscimos cairiam dentro do repositório. Com o arquivo curto,
+elas mexem só nele.
 
 ## Por que o `.vscode` é copiado e não linkado
 

@@ -1,0 +1,6 @@
+# Gerados pelo build / pelas extensões: não são "configuração", e têm caminhos do seu projeto
+vscode/compile_commands.json
+vscode/compile_commands.json.tmp
+
+# Backups que o install.sh cria quando troca um arquivo seu por um link
+*.bak.*

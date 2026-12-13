@@ -23,7 +23,7 @@
     "mechatroner.rainbow-csv"
 
     // Fora de propósito: Dev Containers e Container Tools rodam no lado do HOST (não adianta
-    // recomendar dentro do container), e o Copilot está desligado nas configurações de usuário.
+    // recomendar dentro do container), e o Copilot já vem embutido no VS Code.
   ],
   "unwantedRecommendations": [
     // Duplica a extensão de XML da Red Hat: URDF/launch/package.xml com formatação e validação em dobro

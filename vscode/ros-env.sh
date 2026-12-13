@@ -8,6 +8,13 @@ _mode="${1:-full}"
 set --   # o setup.bash do ROS não deve enxergar argumentos
 _here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _ws="$(cd "$_here/.." && pwd)"
+# Distro: a do ambiente; se a imagem não define ROS_DISTRO, a que estiver instalada em /opt/ros
+# (imagens feitas a partir do Ubuntu puro + apt não exportam a variável); em último caso, jazzy.
+if [ -z "${ROS_DISTRO:-}" ] || [ ! -f "/opt/ros/$ROS_DISTRO/setup.bash" ]; then
+  for _s in /opt/ros/*/setup.bash; do
+    [ -f "$_s" ] && { ROS_DISTRO="$(basename "$(dirname "$_s")")"; break; }
+  done
+fi
 export ROS_DISTRO="${ROS_DISTRO:-jazzy}"
 
 if [ "$_mode" = "underlay" ]; then

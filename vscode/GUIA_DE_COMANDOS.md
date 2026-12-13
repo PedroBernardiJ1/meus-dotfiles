@@ -22,32 +22,29 @@ terminal mostra exatamente o que ele roda.
 ## Referência rápida
 
 | Comando | Faz o quê | Quando usar | Manual (sem alias) |
+|---|---|---|---|
+| `build` | Compila tudo em Debug + atualiza autocomplete | Toda vez que mexer em código | `colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` |
+| `buildpkg <pacote...>` | Compila só os pacotes listados, em Debug | Quando só mexeu num pacote — mais rápido | `colcon build --symlink-install --packages-select <pacote> --cmake-args -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` |
+| `buildrelease` | Compila tudo otimizado, sem símbolos de debug | Medir performance de verdade / preparar pro robô | `colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` |
+| `ros2 run <pkg> <exe> [args]` | Roda um nó | Testar manualmente | `source install/setup.zsh && ros2 run <pkg> <exe>` |
+| `bringup <pkg> <arquivo> [args]` | Roda um launch file | Subir vários nós de uma vez | `source install/setup.zsh && ros2 launch <pkg> <arquivo>` |
+| `F5` (no VS Code) | Roda com breakpoint | Inspecionar variável / parar a execução | — |
+| `runtests [--packages-select pkg]` | Roda os testes automáticos | Opcional, se ainda não escreveu teste nenhum | `colcon test && colcon test-result --verbose` |
+| `bash .vscode/ros.sh pylance` | Atualiza o autocomplete Python das interfaces | Só se o autocomplete de uma mensagem sumir (o `build` já faz sozinho) | — |
+| `installdeps` | Instala dependências dos `package.xml` | Só quando adicionar uma dependência nova | `rosdep install --from-paths src --ignore-src -r -y` |
+| `refresh` | Recarrega o ambiente do workspace NESTE terminal | Só se usar `ros2 run`/`ros2 launch` sem o wrapper depois de compilar algo novo | `source install/local_setup.zsh` |
+| `clean_auto` | Apaga `build/install/log` (pede confirmação) | Raramente, se algo parecer corrompido | `rm -rf build install log` |
+| `bash .vscode/ros.sh help` | Lista todos os comandos do `ros.sh` | Esqueceu algum | — |
 
-* `build` --> Compila tudo em Debug + atualiza autocomplete | Toda vez que mexer em código | `colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` |
+`ros2 topic`, `ros2 node`, `ros2 param`, `ros2 bag` e qualquer outro subcomando continuam batendo
+direto no `ros2` de verdade — só `run` e `launch` passam pelo wrapper.
 
-* `buildpkg <pacote...>` --> Compila só os pacotes listados, em Debug | Quando só mexeu num pacote — mais rápido | `colcon build --symlink-install --packages-select <pacote> --cmake-args -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` |
+### Fora do workspace (vêm do `zshrc` dos dotfiles)
 
-* `buildrelease` --> Compila tudo otimizado, sem símbolos de debug | Medir performance de verdade / preparar pro robô | `colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` |
-
-* `ros2 run <pkg> <exe> [args]` --> Roda um nó | Testar manualmente | `source install/setup.zsh && ros2 run <pkg> <exe>` |
-
-* `bringup <pkg> <arquivo> [args]` --> Roda um launch file | Subir vários nós de uma vez | `source install/setup.zsh && ros2 launch <pkg> <arquivo>` |
-
-* `F5` (no VS Code) --> Roda com breakpoint | Precisa inspecionar variável / parar a execução | não existia |
-
-* `runtests [--packages-select pkg]` --> Roda os testes automáticos | Opcional por enquanto, se ainda não escreveu teste nenhum | `colcon test && colcon test-result --verbose` |
-
-* `bash .vscode/ros.sh pylance` --> Atualiza o autocomplete Python das interfaces | Só se o autocomplete de uma mensagem sumir (o `build` já faz sozinho) | não existia |
-
-* `installdeps` --> Instala dependências dos `package.xml` | Só quando adicionar uma dependência nova | `rosdep install --from-paths src --ignore-src -r -y` |
-
-* `refresh` --> Recarrega o ambiente NESTE terminal | Só se usar `ros2 run`/`ros2 launch` direto (sem o wrapper) depois de compilar algo novo | `source install/setup.zsh` |
-
-* `clean_auto` --> Apaga `build/install/log` (pede confirmação) | Raramente, se algo parecer corrompido | `rm -rf build install log` |
-
-* `docker/scripts/build.sh` + `run.sh` --> Reconstrói a imagem e recria o container | Só quando editar o `robot.dockerfile` | não existia |
-
-* `ros2 topic`, `ros2 node`, `ros2 param`, `ros2 bag` e qualquer outro subcomando continuam batendo direto no `ros2` de verdade — só `run` e `launch` passam pelo wrapper.
+| Comando | Onde | Faz o quê |
+|---|---|---|
+| `inject_vscode [pasta]` | Container | Copia este `.vscode` para um workspace novo (não sobrescreve nada) |
+| `dotfiles_no_container <container> [usuario]` | Host | Leva zsh, p10k e estes aliases para um container já rodando (ex.: do laboratório) |
 
 ## Cada comando em detalhe
 
@@ -55,7 +52,7 @@ terminal mostra exatamente o que ele roda.
 
 ```bash
 build                        # tudo, Debug
-buildpkg meu_pacote     # só esse pacote, Debug
+buildpkg meu_pacote          # só esse pacote, Debug
 buildpkg pkg_a pkg_b         # mais de um pacote de uma vez, com Debug
 buildrelease                 # tudo, otimizado
 ```
@@ -109,9 +106,10 @@ adicionar uma dependência nova — não faz parte do ciclo normal de build.
 ```bash
 refresh
 ```
-Só necessário se você chamar `ros2 run`/`ros2 launch` **sem** passar pelo wrapper acima, num
-terminal que já estava aberto antes do build mais recente. Abrir um terminal novo já resolve
-sozinho (o `zshrc` carrega o `install/setup.zsh` toda vez que um terminal nasce).
+Carrega o `install/local_setup.zsh` do workspace onde você está. Só necessário se você chamar
+`ros2 run`/`ros2 launch` **sem** passar pelo wrapper acima (ou usar `ros2 topic echo` com uma
+mensagem customizada recém-compilada) num terminal que já estava aberto antes do build. Num
+terminal novo, o `zshrc` já carrega sozinho o workspace de `$ROS_WS_DIR`, se ele estiver definido.
 
 ### `clean_auto` — apagar tudo
 
@@ -124,17 +122,26 @@ novo do zero.
 ## Pelo VS Code, sem terminal
 
 - `Ctrl+Shift+B` → mesma coisa que `build`
-- `F5` → roda com breakpoint (preenche pacote/executável quando pedir)
-- `Ctrl+Shift+P` → "Tasks: Run Task" → lista todas as tasks (build package, test, rosdep, run, launch, clean)
+- `F5` → roda com breakpoint (preenche pacote/executável quando pedir). Na aba "Run and Debug",
+  escolha antes qual:
+  - **Debug node (C++)** / **(C++, com params)** — nó C++ com gdb (o segundo pede um `.yaml` de parâmetros)
+  - **Attach to process (C++)** — se pendura num nó que já está rodando (ex.: subido por `bringup`);
+    em Docker exige `--cap-add=SYS_PTRACE` ou `--privileged` no `docker run`
+  - **Debug node (Python)** — nó Python com debugpy
+- `Ctrl+Shift+P` → "Tasks: Run Task" → lista todas as tasks (build Debug/Release, build package,
+  merge compile_commands, autocomplete Python, rosdep, test, run, launch, clean)
+- `Ctrl+Shift+P` → "Tasks: Run Test Task" → roda todos os testes
 
 ## Container Docker
+
+No `robotics_ros_pedro_joao` (em outros projetos, os nomes dos scripts podem mudar):
 
 ```bash
 docker/scripts/build.sh   # reconstrói a imagem — só depois de editar o robot.dockerfile
 docker/scripts/run.sh     # recria o container (--rm: sempre nasce fresco, sem precisar apagar nada)
 ```
 Isso não tem nada a ver com o ciclo de compilar/rodar código — só entra em cena quando o
-`robot.dockerfile` muda.
+Dockerfile muda. Container novo do laboratório: veja `GUIA_NOVO_CONTAINER_LAB.md` no `meus-dotfiles`.
 
 ## Nomeando um alias novo, sem se enrascar
 
@@ -149,5 +156,5 @@ seguro. Se vier algo, esse nome já é um comando/palavra reservada de verdade (
 | `from meu_pacote_interfaces.msg import X` sem autocomplete / sublinhado no Python | O código Python das interfaces só existe em `install/` depois do build, e o Pylance só olha os caminhos de `python.analysis.extraPaths` | Rode `build` (ele atualiza a lista sozinho) ou `bash .vscode/ros.sh pylance`. Nada de copiar caminho na mão |
 | `compile_commands.json` com 0 bytes | Nunca rodou um build com `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` | Rode `build` uma vez |
 | `RUN rosdep init` falha no `docker build` com "already exists" | A imagem base `ros:jazzy` já vem com o rosdep inicializado | No Dockerfile: `RUN [ -e /etc/ros/rosdep/sources.list.d/20-default.list ] || rosdep init` |
-| Extensões do VS Code pedindo pra instalar de novo toda vez | Container é `--rm` (efêmero); `~/.vscode-server` nasce vazio a cada container novo | Montar `~/.vscode-server` como volume no `run.sh` |
-| F5 não abre / gdb não encontrado | `gdb` não estava na imagem | Adicionar `gdb` na Etapa 2 do Dockerfile e reconstruir |
+| Extensões do VS Code pedindo pra instalar de novo toda vez | Container é `--rm` (efêmero); `~/.vscode-server` nasce vazio a cada container novo | Montar `~/.vscode-server` como volume no `run.sh` (o `robotics_ros` já faz). Sem isso, o VS Code ainda reinstala sozinho as extensões que lembra para aquela imagem |
+| F5 não abre / gdb não encontrado | `gdb` não estava no container | O `install.sh` dos dotfiles instala (`dotfiles_no_container` de novo); de vez: adicionar `gdb` ao Dockerfile e reconstruir |

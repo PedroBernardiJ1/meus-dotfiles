@@ -13,19 +13,20 @@
     // Python e Jupyter (python traz Pylance/debugpy; jupyter traz keymap, renderers, etc.)
     "ms-python.python",
     "ms-toolsai.jupyter",
-
-    // Containers
-    "ms-vscode-remote.remote-containers",
-    "ms-azuretools.vscode-containers",
+    // Mesmas regras de estilo dos testes do ROS (ament_flake8) — veja "flake8.*" no settings.json
+    "ms-python.flake8",
 
     // Produtividade
     "usernamehw.errorlens",
     "eamodio.gitlens",
     "mhutchie.git-graph",
-    "mechatroner.rainbow-csv",
-    "github.copilot"
+    "mechatroner.rainbow-csv"
+
+    // Fora de propósito: Dev Containers e Container Tools rodam no lado do HOST (não adianta
+    // recomendar dentro do container), e o Copilot está desligado nas configurações de usuário.
   ],
   "unwantedRecommendations": [
+    // Duplica a extensão de XML da Red Hat: URDF/launch/package.xml com formatação e validação em dobro
     "DotJoshJohnson.xml"
   ]
 }

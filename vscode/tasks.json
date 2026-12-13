@@ -45,6 +45,15 @@
       "problemMatcher": []
     },
     {
+      // O build já faz isso sozinho; esta task é para quando o autocomplete de uma interface sumir
+      "label": "ROS: atualizar autocomplete Python (Pylance)",
+      "detail": "Regenera python.analysis.extraPaths no .vscode/settings.json a partir de install/ e src/",
+      "type": "process",
+      "command": "bash",
+      "args": ["${workspaceFolder}/.vscode/ros.sh", "pylance"],
+      "problemMatcher": []
+    },
+    {
       // Se for a 1ª vez no container, ela mesma roda "rosdep init/update" antes (veja ros.sh)
       "label": "ROS: rosdep install",
       "detail": "Instala as dependências declaradas nos package.xml de src/",

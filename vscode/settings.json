@@ -27,8 +27,8 @@
   },
   "task.saveBeforeRun": "always",
   "terminal.integrated.scrollback": 10000,
-  // Seu robot.dockerfile já define CMD ["/bin/zsh"] + Oh My Zsh; isto garante que qualquer
-  // terminal novo do VS Code (attach ou local) abra em zsh mesmo se o $SHELL do processo divergir.
+  // O zsh dos containers vem dos dotfiles (o run.sh ou o dotfiles_no_container instalam); isto garante
+  // que qualquer terminal novo do VS Code (attach ou local) abra em zsh mesmo se o $SHELL divergir.
   "terminal.integrated.defaultProfile.linux": "zsh",
 
   // ── C/C++ ───────────────────────────────────────────────────────────────
@@ -69,24 +69,31 @@
     "**/install",
     "**/log"
   ],
-  // Modelo genérico: só o ROS base, o seu src/ e os pacotes "vendor" do Gazebo.
-  // PACOTES/INTERFACES CUSTOMIZADAS não entram aqui — dependem do projeto. Quando criar uma
-  // interface (.msg/.srv) e o Pylance não achar o import, acrescente uma linha neste formato:
-  //   "${workspaceFolder}/install/<nome_do_pacote>/lib/python3.12/site-packages"
-  // (a extensão RDE também acha esses caminhos sozinha, mas escreve em "python.autoComplete.extraPaths",
-  //  nome antigo que o Pylance não lê — copie de lá para cá.)
+  // Onde o Pylance procura módulos. A lista é GERADA pelo .vscode/ros.sh a cada build (e com
+  // "bash .vscode/ros.sh pylance"): ROS base, Gazebo, o código Python das SUAS interfaces
+  // (.msg/.srv/.action, que só existe em install/ depois do build) e os seus pacotes Python de src/.
+  // Mantida na mão, ela sempre ficava para trás e o autocomplete das mensagens sumia.
+  // Precisa de um caminho fixo a mais? Coloque FORA das marcas (antes do ">>> gerado").
   "python.analysis.extraPaths": [
-    "/opt/ros/jazzy/lib/python3.12/site-packages",
-    "${workspaceFolder}/src",
-    "/opt/ros/jazzy/opt/gz_sim_vendor/lib/python",
-    "/opt/ros/jazzy/opt/sdformat_vendor/lib/python",
-    "/opt/ros/jazzy/opt/gz_transport_vendor/lib/python",
-    "/opt/ros/jazzy/opt/gz_msgs_vendor/lib/python",
-    "/opt/ros/jazzy/opt/gz_math_vendor/lib/python"
+    // >>> gerado pelo .vscode/ros.sh a cada build (ou: bash .vscode/ros.sh pylance). Não edite entre as marcas.
+    "/opt/ros/jazzy/lib/python3.12/site-packages"
+    // <<< fim do gerado
   ],
   "[python]": {
     "editor.rulers": [99]
   },
+  // Mesmas regras dos testes de estilo do ROS (o test_flake8.py que o "ros2 pkg create" põe em todo
+  // pacote Python): usa o flake8 do sistema, que já vem com os plugins do ament (docstrings, ordem
+  // dos imports, aspas...), e estas opções são cópia do ament_flake8.ini
+  // (/opt/ros/jazzy/lib/python3.12/site-packages/ament_flake8/configuration/). Assim o editor sublinha
+  // na hora o que o "runtests" reprovaria. (Copiadas, e não --config=<ini>, porque o .ini também liga
+  // show-source/statistics, que só acrescentam linhas extras na saída.)
+  "flake8.importStrategy": "fromEnvironment",
+  "flake8.args": [
+    "--max-line-length=99",
+    "--import-order-style=google",
+    "--extend-ignore=B902,C816,D100,D101,D102,D103,D104,D105,D106,D107,D203,D212,D404,I202"
+  ],
 
   // ── XML (URDF, launch, package.xml) ─────────────────────────────────────
   // Usa o binário nativo do servidor de linguagem: não precisa de Java no container

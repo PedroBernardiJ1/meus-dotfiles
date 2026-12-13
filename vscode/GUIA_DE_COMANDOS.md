@@ -37,6 +37,8 @@ terminal mostra exatamente o que ele roda.
 
 * `runtests [--packages-select pkg]` --> Roda os testes automáticos | Opcional por enquanto, se ainda não escreveu teste nenhum | `colcon test && colcon test-result --verbose` |
 
+* `bash .vscode/ros.sh pylance` --> Atualiza o autocomplete Python das interfaces | Só se o autocomplete de uma mensagem sumir (o `build` já faz sozinho) | não existia |
+
 * `installdeps` --> Instala dependências dos `package.xml` | Só quando adicionar uma dependência nova | `rosdep install --from-paths src --ignore-src -r -y` |
 
 * `refresh` --> Recarrega o ambiente NESTE terminal | Só se usar `ros2 run`/`ros2 launch` direto (sem o wrapper) depois de compilar algo novo | `source install/setup.zsh` |
@@ -144,6 +146,7 @@ seguro. Se vier algo, esse nome já é um comando/palavra reservada de verdade (
 
 | Sintoma | Causa | Solução |
 |---|---|---|
+| `from meu_pacote_interfaces.msg import X` sem autocomplete / sublinhado no Python | O código Python das interfaces só existe em `install/` depois do build, e o Pylance só olha os caminhos de `python.analysis.extraPaths` | Rode `build` (ele atualiza a lista sozinho) ou `bash .vscode/ros.sh pylance`. Nada de copiar caminho na mão |
 | `compile_commands.json` com 0 bytes | Nunca rodou um build com `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` | Rode `build` uma vez |
 | `RUN rosdep init` falha no `docker build` com "already exists" | A imagem base `ros:jazzy` já vem com o rosdep inicializado | No Dockerfile: `RUN [ -e /etc/ros/rosdep/sources.list.d/20-default.list ] || rosdep init` |
 | Extensões do VS Code pedindo pra instalar de novo toda vez | Container é `--rm` (efêmero); `~/.vscode-server` nasce vazio a cada container novo | Montar `~/.vscode-server` como volume no `run.sh` |
